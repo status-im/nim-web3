@@ -60,7 +60,6 @@ Authorization.useDefaultSerializationIn EthJson
 BlockHeader.useDefaultSerializationIn EthJson
 BlockObject.useDefaultReaderIn EthJson
 TransactionFrame.useDefaultSerializationIn EthJson
-FrameSignature.useDefaultSerializationIn EthJson
 TransactionObject.useDefaultReaderIn EthJson
 Log.useDefaultSerializationIn EthJson
 FrameReceipt.useDefaultSerializationIn EthJson
@@ -532,7 +531,6 @@ proc writeValue*(w: var JsonWriter[EthJson], v: TransactionObject)
   if txType == 6:
     w.writeMember("nonce", v.nonce)
     w.writeOptMember("frames", v.frames)
-    w.writeOptMember("signatures", v.signatures)
     w.writeOptMember("nonceKeys", v.nonceKeys)
 
   w.writeOptMember("yParity", v.yParity)
