@@ -62,7 +62,7 @@ BlockObject.useDefaultReaderIn EthJson
 TransactionFrame.useDefaultSerializationIn EthJson
 TransactionObject.useDefaultReaderIn EthJson
 Log.useDefaultSerializationIn EthJson
-FrameReceipt.useDefaultSerializationIn EthJson
+FrameReceiptObject.useDefaultSerializationIn EthJson
 ReceiptObject.useDefaultReaderIn EthJson
 BlobScheduleObject.useDefaultSerializationIn EthJson
 ConfigObject.useDefaultSerializationIn EthJson
