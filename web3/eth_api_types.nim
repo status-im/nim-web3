@@ -18,15 +18,13 @@ from eth/common/transactions import
   AccessPair,
   Authorization,
   TransactionFrame
-from eth/common/receipts import FrameReceipt
 
 export
   primitives,
   AccessPair,
   Authorization,
   Withdrawal,
-  TransactionFrame,
-  FrameReceipt
+  TransactionFrame
 
 type
   SyncObject* = object
@@ -203,7 +201,7 @@ type
     blobGasUsed*: Opt[Quantity]      # uint64
     blobGasPrice*: Opt[UInt256]      # UInt256
     payer*: Opt[Address]
-    frameReceipts*: Opt[seq[FrameReceipt]]
+    frameReceipts*: Opt[seq[FrameReceiptObject]]
 
   SingleOrListKind* = enum
     slkNull
@@ -239,6 +237,26 @@ type
     topics*: seq[Bytes32]            # array of 0 to 4 32 Bytes DATA of indexed log arguments.
                                      # (In solidity: The first topic is the hash of the signature of the event.
                                      # (e.g. Deposit(address,bytes32,uint256)), except you declared the event with the anonymous specifier.)
+
+  FrameReceiptObject* = object
+    ## The result of a single frame of a frame transaction as defined by
+    ## EIP-8141, including a PROOF frame.
+    status*: Quantity
+      ## 1 on execution success, 0 on failure, and 2 when skipped because an
+      ## atomic batch failed. Executed frames retain their status when a later
+      ## frame causes batch rollback.
+    gasUsed*: Quantity
+      ## The sum of executionGasUsed and stateGasUsed. Excludes intrinsic costs
+      ## and transaction-level refunds and calldata floor adjustments.
+    executionGasUsed*: Quantity
+      ## Execution gas consumed by this frame before transaction-level refunds.
+      ## Zero for skipped frames.
+    stateGasUsed*: Quantity
+      ## Final state gas attributed to this frame after all transaction refills
+      ## and rollbacks. Zero for reverted, rolled-back, or skipped frames.
+    logs*: seq[LogObject]
+      ## Surviving logs in emission order. Empty for reverted, rolled-back, or
+      ## skipped frames. Logs retain their block-global indexes.
 
   RlpEncodedBytes* = distinct seq[byte]
 
