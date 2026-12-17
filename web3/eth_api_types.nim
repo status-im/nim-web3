@@ -16,15 +16,13 @@ import
 from eth/common/blocks import Withdrawal
 from eth/common/transactions import
   AccessPair,
-  Authorization,
-  TransactionFrame
+  Authorization
 
 export
   primitives,
   AccessPair,
   Authorization,
-  Withdrawal,
-  TransactionFrame
+  Withdrawal
 
 type
   SyncObject* = object
@@ -76,8 +74,9 @@ type
     authorizationList*: Opt[seq[Authorization]]
 
     # EIP-8141
-    frames*: Opt[seq[TransactionFrame]]
+    frames*: Opt[seq[TransactionFrameObject]]
     nonceKeys*: Opt[seq[UInt256]]
+    maxFee*: Opt[UInt256]
 
   ## A block header object
   BlockHeader* = ref object
@@ -179,8 +178,9 @@ type
     maxFeePerBlobGas*: Opt[UInt256]               # EIP-4844
     blobVersionedHashes*: Opt[seq[VersionedHash]] # EIP-4844
     authorizationList*: Opt[seq[Authorization]]   # EIP-7702
-    frames*: Opt[seq[TransactionFrame]]           # EIP-8141
+    frames*: Opt[seq[TransactionFrameObject]]     # EIP-8141
     nonceKeys*: Opt[seq[UInt256]]                 # EIP-8141
+    maxFee*: Opt[UInt256]                         # EIP-8141
 
   ReceiptObject* = ref object        # A transaction receipt object, or null when no receipt was found:
     transactionHash*: Hash32         # hash of the transaction.
@@ -237,6 +237,32 @@ type
     topics*: seq[Bytes32]            # array of 0 to 4 32 Bytes DATA of indexed log arguments.
                                      # (In solidity: The first topic is the hash of the signature of the event.
                                      # (e.g. Deposit(address,bytes32,uint256)), except you declared the event with the anonymous specifier.)
+
+  TransactionFrameObject* = object
+    ## EIP-8141 frame
+    # TODO: use uint8 for mode and flags once the hex readers reject values
+    # that do not fit their type, instead of truncating them.
+    mode*: Quantity
+      ## DEFAULT (0x0), VERIFY (0x1), SENDER (0x2), or PROOF (0x3). Proof
+      ## frames precede all other frames.
+    flags*: Quantity
+      ## Approval scope occupies bits 0 and 1. Bit 2 joins this frame to the
+      ## next atomic batch member; approval scope must then be zero. Must be
+      ## zero for PROOF frames.
+    target*: Opt[Address]
+      ## Address of the call target, or the verifier of a PROOF frame. Omitted
+      ## or null to use the transaction sender.
+    executionGas*: Quantity
+      ## Maximum execution gas available to the frame. A PROOF frame is charged
+      ## its full limit.
+    stateGas*: Quantity
+      ## Maximum state gas available to the frame. Must be zero for PROOF
+      ## frames.
+    value*: UInt256
+      ## Amount in wei transferred from the sender. Must be zero outside SENDER
+      ## mode.
+    data*: seq[byte]
+      ## Calldata of the frame, or the claim and proof of a PROOF frame.
 
   FrameReceiptObject* = object
     ## The result of a single frame of a frame transaction as defined by

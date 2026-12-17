@@ -59,7 +59,7 @@ Authorization.useDefaultSerializationIn EthJson
 
 BlockHeader.useDefaultSerializationIn EthJson
 BlockObject.useDefaultReaderIn EthJson
-TransactionFrame.useDefaultSerializationIn EthJson
+TransactionFrameObject.useDefaultSerializationIn EthJson
 TransactionObject.useDefaultReaderIn EthJson
 Log.useDefaultSerializationIn EthJson
 FrameReceiptObject.useDefaultSerializationIn EthJson
@@ -510,14 +510,15 @@ proc writeValue*(w: var JsonWriter[EthJson], v: TransactionObject)
     w.writeMember("value", v.value)
     w.writeMember("input", v.input)
 
-  if txType >= 1:
+  if txType >= 1 and txType != 6:
     # These fields are transferred to next tx type
     w.writeOptMember("accessList", v.accessList)
 
   if txType >= 2:
     # These fields are transferred to next tx type
     w.writeOptMember("maxPriorityFeePerGas", v.maxPriorityFeePerGas)
-    w.writeOptMember("maxFeePerGas", v.maxFeePerGas)
+    if txType != 6:
+      w.writeOptMember("maxFeePerGas", v.maxFeePerGas)
 
   if txType == 3 or txType == 6:
     # These fields are not transferred to next tx type
@@ -529,14 +530,16 @@ proc writeValue*(w: var JsonWriter[EthJson], v: TransactionObject)
     w.writeOptMember("authorizationList", v.authorizationList)
 
   if txType == 6:
+    # A frame transaction has a fee budget and no signature
     w.writeMember("nonce", v.nonce)
     w.writeOptMember("frames", v.frames)
     w.writeOptMember("nonceKeys", v.nonceKeys)
-
-  w.writeOptMember("yParity", v.yParity)
-  w.writeMember("v", v.v)
-  w.writeMember("r", v.r)
-  w.writeMember("s", v.s)
+    w.writeOptMember("maxFee", v.maxFee)
+  else:
+    w.writeOptMember("yParity", v.yParity)
+    w.writeMember("v", v.v)
+    w.writeMember("r", v.r)
+    w.writeMember("s", v.s)
 
   w.endObject()
 
