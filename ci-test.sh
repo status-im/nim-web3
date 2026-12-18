@@ -8,7 +8,7 @@ npm install hardhat@3.3
 npm pkg set type="module"
 echo "export default {};" > hardhat.config.js
 npx hardhat --version
-nohup npx hardhat node > nohup.out 2>&1 < /dev/null &
+nohup npx hardhat node &
 
 # Wait until hardhat responds
 while ! curl -X POST --data '{"jsonrpc":"2.0","method":"net_version","params":[],"id":67}' localhost:8545 2>/dev/null
