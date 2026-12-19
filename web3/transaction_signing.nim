@@ -113,7 +113,7 @@ func encodeTransaction*(s: TransactionArgs, pk: PrivateKey, txType: TxType): seq
     raiseAssert "Unsupported transaction type"
 
 func txType(s: TransactionArgs): TxType =
-  if s.frames.isSome or s.signatures.isSome:
+  if s.frames.isSome:
     return TxEip8141
   if s.authorizationList.isSome:
     return TxEip7702
