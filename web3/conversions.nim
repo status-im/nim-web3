@@ -7,7 +7,7 @@
 # This file may not be copied, modified, or distributed except according to
 # those terms.
 
-{.push gcsafe, raises: [].}
+{.push raises: [], gcsafe.}
 
 import
   std/strutils,
@@ -153,7 +153,7 @@ func getEnumStringTable(enumType: typedesc): Table[string, enumType]
     res[$value] = value
   res
 
-proc toHex(s: OutputStream, x: uint8|uint64) {.gcsafe, raises: [IOError].} =
+proc toHex(s: OutputStream, x: uint8|uint64) {.raises: [IOError].} =
   toHexImpl(hex, pos)
   write s, hex.toOpenArray(pos, static(hex.len - 1))
 
@@ -202,8 +202,7 @@ when not declared(json_serialization.streamElement): # json_serialization < 0.3.
     template s: untyped = w.stream
     body
 
-proc writeHexValue(w: var JsonWriter, v: openArray[byte])
-      {.gcsafe, raises: [IOError].} =
+proc writeHexValue(w: var JsonWriter, v: openArray[byte]) {.raises: [IOError].} =
   w.streamElement(s):
     s.write "\"0x"
     s.writeHex v
@@ -216,54 +215,54 @@ proc writeHexValue(w: var JsonWriter, v: openArray[byte])
 type CommonJsonFlavors = EthJson | Json
 
 proc writeValue*[F: CommonJsonFlavors](w: var JsonWriter[F], v: DynamicBytes)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   writeHexValue w, distinctBase(v)
 
 proc writeValue*[N](w: var JsonWriter[EthJson], v: FixedBytes[N])
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   writeHexValue w, distinctBase(v)
 
 proc writeValue*(w: var JsonWriter[EthJson], v: Address)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   writeHexValue w, distinctBase(v)
 
 proc writeValue*(w: var JsonWriter[EthJson], v: Hash32)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   writeHexValue w, distinctBase(v)
 
 proc writeValue*[F: CommonJsonFlavors](w: var JsonWriter[F], v: TypedTransaction)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   writeHexValue w, distinctBase(v)
 
 proc writeValue*[F: CommonJsonFlavors](w: var JsonWriter[F], v: RlpEncodedBytes)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   writeHexValue w, distinctBase(v)
 
 proc writeValue*[F: CommonJsonFlavors](
     w: var JsonWriter[F], v: Quantity
-) {.gcsafe, raises: [IOError].} =
+) {.raises: [IOError].} =
   w.streamElement(s):
     s.write "\"0x"
     s.toHex(distinctBase v)
     s.write "\""
 
 proc readValue*[F: CommonJsonFlavors](r: var JsonReader[F], val: var DynamicBytes)
-       {.gcsafe, raises: [IOError, JsonReaderError].} =
+       {.raises: [IOError, JsonReaderError].} =
   wrapValueError:
     val = fromHex(DynamicBytes, r.parseString())
 
 proc readValue*[N](r: var JsonReader[EthJson], val: var FixedBytes[N])
-       {.gcsafe, raises: [IOError, JsonReaderError].} =
+       {.raises: [IOError, JsonReaderError].} =
   wrapValueError:
     val = fromHex(FixedBytes[N], r.parseString())
 
 proc readValue*(r: var JsonReader[EthJson], val: var Address)
-       {.gcsafe, raises: [IOError, JsonReaderError].} =
+       {.raises: [IOError, JsonReaderError].} =
   wrapValueError:
     val = fromHex(Address, r.parseString())
 
 proc readValue*(r: var JsonReader[EthJson], val: var Hash32)
-       {.gcsafe, raises: [IOError, JsonReaderError].} =
+       {.raises: [IOError, JsonReaderError].} =
     let hexStr = r.parseString()
     if not valid(hexStr):
       r.raiseUnexpectedValue("hex string without 0x prefix")
@@ -271,17 +270,17 @@ proc readValue*(r: var JsonReader[EthJson], val: var Hash32)
       val = fromHex(Hash32, hexStr)
 
 proc writeValue*(w: var JsonWriter[EthJson], v: Number)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   w.streamElement(s):
     s.writeText distinctBase(v)
 
 proc readValue*(r: var JsonReader[EthJson], val: var Number)
-       {.gcsafe, raises: [IOError, JsonReaderError].} =
+       {.raises: [IOError, JsonReaderError].} =
   wrapValueError:
     val = r.parseInt(uint64).Number
 
 proc readValue*[F: CommonJsonFlavors](r: var JsonReader[F], val: var TypedTransaction)
-       {.gcsafe, raises: [IOError, JsonReaderError].} =
+       {.raises: [IOError, JsonReaderError].} =
   wrapValueError:
     let hexStr = r.parseString()
     if hexStr != "0x":
@@ -289,7 +288,7 @@ proc readValue*[F: CommonJsonFlavors](r: var JsonReader[F], val: var TypedTransa
       val = TypedTransaction hexToSeqByte(hexStr)
 
 proc readValue*[F: CommonJsonFlavors](r: var JsonReader[F], val: var RlpEncodedBytes)
-       {.gcsafe, raises: [IOError, JsonReaderError].} =
+       {.raises: [IOError, JsonReaderError].} =
   wrapValueError:
     let hexStr = r.parseString()
     if hexStr != "0x":
@@ -298,7 +297,7 @@ proc readValue*[F: CommonJsonFlavors](r: var JsonReader[F], val: var RlpEncodedB
 
 proc readValue*[F: CommonJsonFlavors](
     r: var JsonReader[F], val: var Quantity
-) {.gcsafe, raises: [IOError, JsonReaderError].} =
+) {.raises: [IOError, JsonReaderError].} =
   let hexStr = r.parseString()
   if hexStr.invalidQuantityPrefix:
     r.raiseUnexpectedValue("Quantity value has invalid leading 0")
@@ -306,7 +305,7 @@ proc readValue*[F: CommonJsonFlavors](
     val = typeof(val) strutils.fromHex[typeof(distinctBase(val))](hexStr)
 
 proc readValue*[F: CommonJsonFlavors](r: var JsonReader[F], val: var PayloadExecutionStatus)
-       {.gcsafe, raises: [IOError, JsonReaderError].} =
+       {.raises: [IOError, JsonReaderError].} =
   const enumStrings = static: getEnumStringTable(PayloadExecutionStatus)
 
   let tok = r.tokKind()
@@ -319,16 +318,16 @@ proc readValue*[F: CommonJsonFlavors](r: var JsonReader[F], val: var PayloadExec
     r.raiseUnexpectedValue("Failed to parse PayloadExecutionStatus")
 
 proc writeValue*[F: CommonJsonFlavors](w: var JsonWriter[F], v: PayloadExecutionStatus)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   w.writeValue($v)
 
 proc writeValue*[F: CommonJsonFlavors](w: var JsonWriter[F], val: UInt256)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   w.writeValue("0x" & val.toHex)
 
 # allows UInt256 to be passed as a json string
 proc readValue*[F: CommonJsonFlavors](r: var JsonReader[F], val: var UInt256)
-      {.gcsafe, raises: [IOError, JsonReaderError].} =
+      {.raises: [IOError, JsonReaderError].} =
   # expects base 16 string, starting with "0x"
   let tok = r.tokKind
   if tok != JsonValueKind.String:
@@ -342,12 +341,12 @@ proc readValue*[F: CommonJsonFlavors](r: var JsonReader[F], val: var UInt256)
     val = hexStr.parse(StUint[256], 16)
 
 proc readValue*[F: CommonJsonFlavors](r: var JsonReader[F], val: var seq[PrecompilePair])
-      {.gcsafe, raises: [IOError, SerializationError].} =
+      {.raises: [IOError, SerializationError].} =
   for k,v in readObject(r, string, Address):
     val.add PrecompilePair(name: k, address: v)
 
 proc readValue*[F: CommonJsonFlavors](r: var JsonReader[F], val: var seq[SystemContractPair])
-      {.gcsafe, raises: [IOError, SerializationError].} =
+      {.raises: [IOError, SerializationError].} =
   for k,v in readObject(r, string, Address):
     val.add SystemContractPair(name: k, address: v)
 
@@ -356,14 +355,14 @@ proc readValue*[F: CommonJsonFlavors](r: var JsonReader[F], val: var seq[SystemC
 #------------------------------------------------------------------------------
 
 proc writeValue*(w: var JsonWriter[EthJson], v: uint64 | uint8)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   w.streamElement(s):
     s.write "\"0x"
     s.toHex(v)
     s.write "\""
 
 proc readValue*(r: var JsonReader[EthJson], val: var (uint8 | uint64))
-       {.gcsafe, raises: [IOError, JsonReaderError].} =
+       {.raises: [IOError, JsonReaderError].} =
   let hexStr = r.parseString()
   if hexStr.invalidQuantityPrefix:
     r.raiseUnexpectedValue("Uint64 value has invalid leading 0")
@@ -371,11 +370,11 @@ proc readValue*(r: var JsonReader[EthJson], val: var (uint8 | uint64))
     val = strutils.fromHex[typeof(val)](hexStr)
 
 proc writeValue*(w: var JsonWriter[EthJson], v: seq[byte])
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   writeHexValue w, v
 
 proc readValue*(r: var JsonReader[EthJson], val: var seq[byte])
-       {.gcsafe, raises: [IOError, JsonReaderError].} =
+       {.raises: [IOError, JsonReaderError].} =
   wrapValueError:
     let hexStr = r.parseString()
     if hexStr != "0x":
@@ -383,7 +382,7 @@ proc readValue*(r: var JsonReader[EthJson], val: var seq[byte])
       val = hexToSeqByte(hexStr)
 
 proc writeValue*(w: var JsonWriter[EthJson], v: PayloadStatusV1)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   # The `witness` field is only ever set by the engine_newPayloadWithWitness*
   # methods. It must be omitted (not written as `null`) everywhere else.
   mixin writeValue
@@ -397,7 +396,7 @@ proc writeValue*(w: var JsonWriter[EthJson], v: PayloadStatusV1)
   w.endObject()
 
 proc readValue*(r: var JsonReader[EthJson], val: var RtBlockIdentifier)
-       {.gcsafe, raises: [IOError, SerializationError].} =
+       {.raises: [IOError, SerializationError].} =
   case r.tokKind
   of JsonValueKind.String:
     let hexStr = r.parseString()
@@ -439,14 +438,14 @@ proc readValue*(r: var JsonReader[EthJson], val: var RtBlockIdentifier)
       "RtBlockIdentifier: string or object expected")
 
 proc writeValue*(w: var JsonWriter[EthJson], v: RtBlockIdentifier)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   case v.kind
   of bidNumber: w.writeValue(v.number)
   of bidAlias: w.writeValue(v.alias)
   of bidHash: w.writeValue(v.hash)
 
 proc readValue*(r: var JsonReader[EthJson], val: var TxOrHash)
-       {.gcsafe, raises: [IOError, SerializationError].} =
+       {.raises: [IOError, SerializationError].} =
   if r.tokKind == JsonValueKind.String:
     val = TxOrHash(kind: tohHash, hash: r.readValue(Hash32))
   else:
@@ -477,7 +476,7 @@ template writeMembersOmitUnset(w: var JsonWriter[EthJson], v: object) =
       w.writeMember(k, val)
 
 proc writeValue*(w: var JsonWriter[EthJson], v: TransactionObject)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   mixin writeValue
 
   if v.isNil:
@@ -541,13 +540,13 @@ proc writeValue*(w: var JsonWriter[EthJson], v: TransactionObject)
   w.endObject()
 
 proc writeValue*(w: var JsonWriter[EthJson], v: TxOrHash)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   case v.kind
   of tohHash: w.writeValue(v.hash)
   of tohTx: w.writeValue(v.tx)
 
 proc writeValue*(w: var JsonWriter[EthJson], v: BlockObject)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   mixin writeValue
 
   if v.isNil:
@@ -561,7 +560,7 @@ proc writeValue*(w: var JsonWriter[EthJson], v: BlockObject)
   w.endObject()
 
 proc writeValue*(w: var JsonWriter[EthJson], v: ReceiptObject)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   mixin writeValue
 
   if v.isNil:
@@ -574,21 +573,21 @@ proc writeValue*(w: var JsonWriter[EthJson], v: ReceiptObject)
   w.endObject()
 
 proc writeValue*(w: var JsonWriter[EthJson], v: AccessListResult)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   mixin writeValue
   w.beginObject()
   w.writeMembersOmitUnset(v)
   w.endObject()
 
 proc writeValue*(w: var JsonWriter[EthJson], v: FeeHistoryResult)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   mixin writeValue
   w.beginObject()
   w.writeMembersOmitUnset(v)
   w.endObject()
 
 proc readValue*[T](r: var JsonReader[EthJson], val: var SingleOrList[T])
-       {.gcsafe, raises: [IOError, SerializationError].} =
+       {.raises: [IOError, SerializationError].} =
   let tok = r.tokKind()
   case tok
   of JsonValueKind.String:
@@ -604,14 +603,14 @@ proc readValue*[T](r: var JsonReader[EthJson], val: var SingleOrList[T])
     r.raiseUnexpectedValue("TopicOrList unexpected token kind =" & $tok)
 
 proc writeValue*(w: var JsonWriter[EthJson], v: SingleOrList)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   case v.kind
   of slkNull: w.writeValue(JsonString("null"))
   of slkSingle: w.writeValue(v.single)
   of slkList: w.writeValue(v.list)
 
 proc readValue*(r: var JsonReader[EthJson], val: var SyncingStatus)
-       {.gcsafe, raises: [IOError, SerializationError].} =
+       {.raises: [IOError, SerializationError].} =
   let tok = r.tokKind()
   case tok
   of JsonValueKind.Bool:
@@ -623,7 +622,7 @@ proc readValue*(r: var JsonReader[EthJson], val: var SyncingStatus)
     r.raiseUnexpectedValue("SyncingStatus unexpected token kind =" & $tok)
 
 proc writeValue*(w: var JsonWriter[EthJson], v: SyncingStatus)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   if not v.syncing:
     w.writeValue(false)
   else:
@@ -631,7 +630,7 @@ proc writeValue*(w: var JsonWriter[EthJson], v: SyncingStatus)
 
 # Somehow nim2 refuse to generate automatically
 proc readValue*(r: var JsonReader[EthJson], val: var Opt[seq[ReceiptObject]])
-       {.gcsafe, raises: [IOError, SerializationError].} =
+       {.raises: [IOError, SerializationError].} =
   mixin readValue
 
   if r.tokKind == JsonValueKind.Null:
@@ -641,7 +640,7 @@ proc readValue*(r: var JsonReader[EthJson], val: var Opt[seq[ReceiptObject]])
     val.ok r.readValue(seq[ReceiptObject])
 
 proc writeValue*(w: var JsonWriter[EthJson], v: Opt[seq[ReceiptObject]])
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   mixin writeValue
 
   if v.isOk:
@@ -650,21 +649,21 @@ proc writeValue*(w: var JsonWriter[EthJson], v: Opt[seq[ReceiptObject]])
     w.writeValue JsonString("null")
 
 proc writeValue*(w: var JsonWriter[EthJson], v: seq[PrecompilePair])
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   w.beginObject()
   for x in v:
     w.writeMember(x.name, x.address)
   w.endObject()
 
 proc writeValue*(w: var JsonWriter[EthJson], v: seq[SystemContractPair])
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   w.beginObject()
   for x in v:
     w.writeMember(x.name, x.address)
   w.endObject()
 
 proc writeValue*(w: var JsonWriter[EthJson], v: TransactionArgs)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   mixin writeValue
   var
     noInput = true
@@ -685,7 +684,7 @@ proc writeValue*(w: var JsonWriter[EthJson], v: TransactionArgs)
   w.endObject()
 
 proc readValue*(r: var JsonReader[EthJson], val: var StorageValuesRequest)
-      {.gcsafe, raises: [IOError, SerializationError].} =
+      {.raises: [IOError, SerializationError].} =
   mixin readValue
 
   var value: StorageObject
@@ -696,7 +695,7 @@ proc readValue*(r: var JsonReader[EthJson], val: var StorageValuesRequest)
     val.list.add(move(value))
 
 proc writeValue*(w: var JsonWriter[EthJson], v: StorageValuesRequest)
-      {.gcsafe, raises: [IOError].} =
+      {.raises: [IOError].} =
   mixin writeValue
   w.beginObject()
   for x in v.list:
