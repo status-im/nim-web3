@@ -7,7 +7,7 @@
 # This file may not be copied, modified, or distributed except according to
 # those terms.
 
-{.push gcsafe, raises: [].}
+{.push raises: [], gcsafe.}
 
 import json_serialization
 
