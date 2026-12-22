@@ -9,7 +9,7 @@
 
 {.push raises: [], gcsafe.}
 
-import std/sequtils, results, eth/common/eth_types_rlp, ./eth_api_types,
+import std/sequtils, results, eth/common/eth_types_rlp, ./eth_api_types
 
 export sequtils, results, eth_api_types
 
