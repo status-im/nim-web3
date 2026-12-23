@@ -17,7 +17,7 @@ import
   json_rpc/private/jrpc_sys,
   eth/common/keys,
   chronos/apps/http/httpclient,
-  web3/[eth_api_types, conversions, transaction_signing, encoding, decoding, contract_dsl],
+  web3/[eth_api_types, conversions, transactions_conv, transaction_signing, encoding, decoding, contract_dsl],
   web3/eth_api
 
 from eth/common/eth_types import ChainId
@@ -26,6 +26,7 @@ export
   ChainId,
   eth_api_types,
   conversions,
+  transactions_conv,
   encoding,
   decoding,
   contract_dsl,
